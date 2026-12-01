@@ -178,8 +178,9 @@ export default function ShipmentVisibilityView() {
               markers are offset with dashed leader lines for readability.
             </p>
             <p>
-              Map tiles use OpenStreetMap data via CARTO. No live vehicle,
-              carrier, customs, or border-wait feed is connected.
+              Map tiles use the CARTO Voyager basemap with OpenStreetMap data.
+              No live vehicle, carrier, customs, or border-wait feed is
+              connected.
             </p>
           </div>
         </section>

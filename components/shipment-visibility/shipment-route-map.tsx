@@ -13,8 +13,10 @@ import {
 } from "@/data/shipment-visibility";
 import { formatNumber } from "@/lib/format";
 
-const MAP_TILES =
-  "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png";
+const CARTO_API_KEY =
+  process.env.NEXT_PUBLIC_CARTO_API_KEY ??
+  "cb1_5jhs_1_3fd6cbc95703604b56b0ced8";
+const MAP_TILES = `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${CARTO_API_KEY}`;
 const MAP_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
@@ -118,7 +120,6 @@ export default function ShipmentRouteMap() {
 
         L.tileLayer(MAP_TILES, {
           attribution: MAP_ATTRIBUTION,
-          subdomains: "abcd",
           maxZoom: 19,
         }).addTo(mapInstance);
 

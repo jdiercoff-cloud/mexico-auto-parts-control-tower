@@ -47,10 +47,6 @@ body {
   outline-offset: -2px;
 }
 
-.shipment-map .leaflet-tile-pane {
-  filter: saturate(0.72) brightness(1.03) contrast(0.96);
-}
-
 .shipment-map .leaflet-control-attribution {
   border-top-left-radius: 6px;
   background: rgba(255, 255, 255, 0.9);
