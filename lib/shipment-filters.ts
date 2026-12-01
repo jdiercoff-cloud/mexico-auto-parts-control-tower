@@ -17,6 +17,7 @@ const riskRank: Record<RiskLevel, number> = {
   High: 0,
   Medium: 1,
   Low: 2,
+  "Not assessed": 3,
 };
 
 function normalize(value: string) {

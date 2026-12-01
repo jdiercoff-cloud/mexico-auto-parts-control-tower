@@ -6,7 +6,7 @@ import type { ShipmentStatus } from "@/data/shipments";
 import { formatNumber } from "@/lib/format";
 
 const statusColors: Record<ShipmentStatus, string> = {
-  "In Transit": "#0284c7",
+  "Planning scenario": "#64748b",
   "At Border": "#4f46e5",
   Delayed: "#d97706",
   Delivered: "#059669",

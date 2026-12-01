@@ -1,17 +1,5 @@
-import PlaceholderPage from "@/components/layout/placeholder-page";
+import ShipmentVisibilityView from "@/components/shipment-visibility/shipment-visibility-view";
 
 export default function Page() {
-  return (
-    <PlaceholderPage
-      title="Shipment Visibility"
-      description="Track automotive parts from Mexican facilities through customs and U.S. delivery."
-      path="/shipments"
-      plannedFeatures={[
-        "Milestone timeline by shipment",
-        "Border crossing dwell time",
-        "Exception and delay alerts",
-        "Carrier and route visibility",
-      ]}
-    />
-  );
+  return <ShipmentVisibilityView />;
 }

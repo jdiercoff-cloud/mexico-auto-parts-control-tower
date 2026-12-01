@@ -10,7 +10,7 @@ import {
 import ShipmentTable from "./shipment-table";
 
 const statusOptions: ShipmentStatus[] = [
-  "In Transit",
+  "Planning scenario",
   "At Border",
   "Delayed",
   "Delivered",

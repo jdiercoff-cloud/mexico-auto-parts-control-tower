@@ -1,39 +1,25 @@
-import ShipmentExplorer from "@/components/dashboard/shipment-explorer";
-import type { Shipment } from "@/data/shipments";
 import {
-  getExecutiveOverviewMetrics,
-  getMexicoRiskSummary,
-  getStatusBreakdown,
-  getSupplierComparison,
-  simulatedMexicoRiskDimensions,
-} from "@/data/executive-overview";
-import {
-  formatCompactUsd,
-  formatDays,
-  formatNumber,
-  formatUsd,
-} from "@/lib/format";
+  productAssumption,
+  shipmentAssumption,
+  supplierAssumptions,
+} from "@/data/business-scenario";
+import { formatNumber, formatUsd } from "@/lib/format";
 import ChartCard from "./chart-card";
-import CountryRiskChart from "./country-risk-chart";
+import CostInputsChart from "./cost-inputs-chart";
+import DecisionGates from "./decision-gates";
 import MetricCard from "./metric-card";
-import PriorityAlerts from "./priority-alerts";
-import RiskSummary from "./risk-summary";
 import RouteOverview from "./route-overview";
-import SimulatedBadge from "./simulated-badge";
-import StatusDistributionChart from "./status-distribution-chart";
-import SupplierComparisonChart from "./supplier-comparison-chart";
+import ScenarioBadge from "./scenario-badge";
+import ScenarioFacts from "./scenario-facts";
+import SupplierSourcing from "./supplier-sourcing";
 
-export default function ExecutiveOverview({
-  shipments,
-}: {
-  shipments: Shipment[];
-}) {
-  const metrics = getExecutiveOverviewMetrics(shipments);
-  const statusData = getStatusBreakdown(shipments);
-  const supplierRows = getSupplierComparison(shipments);
-  const riskSummary = getMexicoRiskSummary();
-  const inTransitCount =
-    statusData.find((slice) => slice.status === "In Transit")?.count ?? 0;
+export default function ExecutiveOverview() {
+  const primarySupplier = supplierAssumptions.find(
+    (supplier) => supplier.role === "Primary",
+  );
+  const backupSupplier = supplierAssumptions.find(
+    (supplier) => supplier.role === "Backup",
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8 text-slate-900">
@@ -49,134 +35,86 @@ export default function ExecutiveOverview({
             id="executive-overview-heading"
             className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl"
           >
-            Cross-border supply chain snapshot
+            Brake-hose fitting supply chain
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            Every figure below is calculated from fictional local records. No
-            real shipment, tariff, security incident, or country-risk data is
-            represented.
+            One planned shipment from {primarySupplier?.name} in San Luis
+            Potosí to Laredo, Texas. This view uses supplied planning
+            assumptions and is not live shipment tracking.
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <SimulatedBadge />
+          <ScenarioBadge label="Provided assumptions" />
           <p className="text-xs text-slate-500">
-            {formatNumber(metrics.trackedShipmentCount)} sample shipments ·
-            local data fixture
+            Primary: {primarySupplier?.name} · Backup: {backupSupplier?.name}
           </p>
         </div>
       </section>
+
+      <ScenarioFacts />
 
       <section
         aria-label="Key performance indicators"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <MetricCard
-          label="Total shipment value"
-          value={formatCompactUsd(metrics.totalShipmentValueUsd)}
-          description="Declared value across all sample shipments"
-          detail={`${formatUsd(metrics.totalShipmentValueUsd)} total`}
+          label="Merchandise value"
+          value={formatUsd(productAssumption.merchandiseValueUsd)}
+          description="Value of the planned 25,000-unit order"
+          detail={`${formatNumber(productAssumption.quantityUnits)} units × ${formatUsd(productAssumption.unitPriceUsd)}`}
           tone="maroon"
         />
         <MetricCard
-          label="Units in transit"
-          value={formatNumber(metrics.unitsInTransit)}
-          description="Units on records marked In Transit"
-          detail={`${inTransitCount} In Transit sample records`}
+          label="Planned quantity"
+          value={formatNumber(productAssumption.quantityUnits)}
+          description="Automotive brake-hose fittings"
+          detail="No delivered or in-transit quantity claimed"
           tone="sky"
         />
         <MetricCard
-          label="Estimated transit time"
-          value={formatDays(metrics.estimatedTransitDays)}
-          description="Average projected transit for active records"
-          detail={`${metrics.activeShipmentCount} active sample shipments`}
+          label="Estimated transit"
+          value={`${shipmentAssumption.transitMinDays}–${shipmentAssumption.transitMaxDays} days`}
+          description="Supplied planning estimate"
+          detail="Direct truck · no live ETA"
           tone="amber"
         />
         <MetricCard
-          label="Modeled transportation expenditure"
-          value={formatCompactUsd(
-            metrics.modeledTransportationExpenditureUsd,
-          )}
-          description="Simulated freight, duty, and handling cost"
-          detail="Across all tracked sample records"
+          label="Known cost inputs"
+          value={`${formatUsd(shipmentAssumption.freightUsd)} + ${formatUsd(shipmentAssumption.customsCoordinationUsd)}`}
+          description="Freight plus customs coordination estimates"
+          detail="Not a landed-cost total"
           tone="emerald"
         />
       </section>
 
       <div className="grid gap-5 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-7">
+          <RouteOverview />
+        </div>
         <div className="min-w-0 xl:col-span-5">
           <ChartCard
-            title="Shipment status"
-            description="Current condition of the sample records."
-            footer="Counts come from the same shipment records shown in the table below."
+            title="Known logistics inputs"
+            description="Provided estimates only; merchandise value is shown separately above."
+            footer="Duties, tariffs, taxes, and any unprovided charges are excluded. This is not a final landed-cost calculation."
           >
-            <StatusDistributionChart
-              data={statusData}
-              total={metrics.trackedShipmentCount}
-            />
+            <CostInputsChart />
           </ChartCard>
-        </div>
-        <div className="min-w-0 xl:col-span-7">
-          <RouteOverview shipments={shipments} />
         </div>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-7">
-          <ChartCard
-            title="Supplier comparison"
-            description="Top suppliers by simulated declared value."
-            footer="Red bars mark suppliers attached to at least one high-risk sample record."
-          >
-            <SupplierComparisonChart suppliers={supplierRows} />
-          </ChartCard>
+          <SupplierSourcing />
         </div>
         <div className="min-w-0 xl:col-span-5">
-          <ChartCard
-            title="Mexico country risk"
-            description="Simulated index across six operational dimensions."
-            footer="The radar and composite score are invented prototype values, not an external rating."
-          >
-            <div className="space-y-4">
-              <CountryRiskChart />
-              <RiskSummary
-                summary={riskSummary}
-                dimensions={simulatedMexicoRiskDimensions}
-              />
-            </div>
-          </ChartCard>
+          <DecisionGates />
         </div>
       </div>
 
-      <PriorityAlerts shipments={shipments} />
-
-      <section
-        id="shipments"
-        aria-labelledby="shipments-heading"
-        className="border-t border-slate-200 pt-8"
-      >
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h3
-              id="shipments-heading"
-              className="text-xl font-semibold tracking-tight"
-            >
-              Tracked shipments
-            </h3>
-            <p className="mt-1 text-sm text-slate-600">
-              Search, filter, and sort the fictional records behind this
-              overview.
-            </p>
-          </div>
-          <SimulatedBadge compact />
-        </div>
-
-        <ShipmentExplorer shipments={shipments} />
-      </section>
-
       <footer className="border-t border-slate-200 pt-6 text-xs leading-5 text-slate-500">
-        Prototype only. Supplier names, shipment records, financial values,
-        route details, alerts, and risk scores are simulated for demonstration
-        and must not be used as real-world supply chain data.
+        Prototype only. Values are supplied scenario assumptions or open review
+        items. This page does not claim live tracking, a final tariff result, a
+        landed-cost total, or USMCA eligibility.
       </footer>
     </div>
   );

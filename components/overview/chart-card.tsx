@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import SimulatedBadge from "./simulated-badge";
+import ScenarioBadge from "./scenario-badge";
 
 interface ChartCardProps {
   title: string;
@@ -27,7 +27,7 @@ export default function ChartCard({
           </h3>
           <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
         </div>
-        <SimulatedBadge compact />
+        <ScenarioBadge compact />
       </div>
 
       <div className="mt-5 flex-1">{children}</div>

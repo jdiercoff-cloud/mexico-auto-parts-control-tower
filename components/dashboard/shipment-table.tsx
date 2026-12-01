@@ -8,6 +8,10 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 function formatEta(eta: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eta)) {
+    return eta;
+  }
+
   return dateFormatter.format(new Date(`${eta}T12:00:00Z`));
 }
 
