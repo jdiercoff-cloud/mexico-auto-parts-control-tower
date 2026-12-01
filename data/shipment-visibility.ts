@@ -1,110 +1,243 @@
 /**
- * Shipment Visibility data for the brake-hose fitting scenario.
+ * Mock shipment data for the Shipment Visibility page.
  *
- * This is a planning simulation. No GPS feed, carrier milestone, border wait
- * time, or real-time shipment status is represented.
+ * Everything in this file is simulated for a portfolio prototype. There is no
+ * GPS feed, carrier integration, border wait-time source, or real shipment.
  */
 
-import {
-  productAssumption,
-  routeStages,
-  shipmentAssumption,
-  supplierAssumptions,
-} from "./business-scenario";
+export type RouteCoordinate = [number, number];
 
-const primarySupplier = supplierAssumptions.find(
-  (supplier) => supplier.role === "Primary",
-);
+export type LocationCode = "A" | "B" | "C";
 
-export const shipmentDetails = {
-  id: shipmentAssumption.id,
-  product: productAssumption.name,
-  quantity: productAssumption.quantityUnits,
-  supplier: primarySupplier?.name ?? "Flexitech Automotive Mexico",
-  origin: primarySupplier?.location ?? "San Luis Potosí, Mexico",
-  destination: "Laredo, Texas",
-  crossing: "Nuevo Laredo",
-  transportMode: shipmentAssumption.transportMode,
-  transitLabel: `${shipmentAssumption.transitMinDays}–${shipmentAssumption.transitMaxDays} days`,
-  incoterm: shipmentAssumption.incoterm,
-};
+export type LocationKind = "supplier" | "border" | "delivery";
 
-export const simulatedShipmentStatus = {
-  label: "Planned — not dispatched",
-  detail:
-    "Prototype status only. No GPS, carrier feed, customs event, or real-time shipment tracking is connected.",
-};
-
-export interface RouteStageDetail {
-  id: string;
-  label: string;
+export interface ShipmentLocation {
+  code: LocationCode;
+  kind: LocationKind;
+  name: string;
+  region: string;
   role: string;
-  detail: string;
-  analystNote: string;
-  tone: "maroon" | "sky" | "amber" | "emerald";
+  description: string;
+  coordinates: RouteCoordinate;
+  /**
+   * Nuevo Laredo and Laredo are only a few kilometres apart, so their map
+   * markers are offset for readability. A leader line connects each display
+   * marker back to the real city coordinate.
+   */
+  displayCoordinates?: RouteCoordinate;
 }
 
-const analystNotes: Record<string, string> = {
-  origin:
-    "Confirm supplier readiness and departure documentation before treating this stage as actionable.",
-  "highway-57":
-    "The corridor is a planning assumption. No road condition, security incident, or live location is provided.",
-  "nuevo-laredo":
-    "Border handoff is a named crossing point only. No dwell time, queue data, or customs clearance event is supplied.",
-  laredo:
-    "Laredo is the stated DAP delivery point. Receipt confirmation and carrier handoff details are not supplied.",
-};
+export const shipmentLocations: ShipmentLocation[] = [
+  {
+    code: "A",
+    kind: "supplier",
+    name: "San Luis Potosí",
+    region: "San Luis Potosí, Mexico",
+    role: "Supplier pickup",
+    description:
+      "Flexitech Automotive Mexico loads the 25,000-unit brake-hose fitting shipment for direct-truck departure on Mexican Highway 57.",
+    coordinates: [22.1565, -100.9855],
+  },
+  {
+    code: "B",
+    kind: "border",
+    name: "Nuevo Laredo",
+    region: "Tamaulipas, Mexico",
+    role: "Border crossing",
+    description:
+      "Named crossing from Mexico into the United States. This prototype does not connect to queue, customs, or live border data.",
+    coordinates: [27.4762, -99.5164],
+    displayCoordinates: [27.42, -99.87],
+  },
+  {
+    code: "C",
+    kind: "delivery",
+    name: "Laredo, Texas",
+    region: "Texas, United States",
+    role: "Delivery destination",
+    description:
+      "Planned DAP delivery point in Laredo, Texas. Receipt and delivery are simulated only and are not confirmed by a carrier.",
+    coordinates: [27.5036, -99.5075],
+    displayCoordinates: [27.56, -99.12],
+  },
+];
 
-export const routeStageDetails: RouteStageDetail[] = routeStages.map(
-  (stage) => ({
-    ...stage,
-    analystNote: analystNotes[stage.id] ?? "Requires verification.",
-  }),
+/**
+ * A simplified visual approximation of the planned road corridor:
+ * San Luis Potosí → Highway 57 → Saltillo → Monterrey → Nuevo Laredo → Laredo.
+ * It is intended for the prototype map, not turn-by-turn navigation.
+ */
+export const shipmentRoute: RouteCoordinate[] = [
+  [22.1565, -100.9855],
+  [22.32, -100.84],
+  [22.6, -100.68],
+  [22.9, -100.52],
+  [23.2, -100.47],
+  [23.65, -100.64],
+  [24.0, -100.72],
+  [24.4, -100.85],
+  [24.8, -100.98],
+  [25.1, -101.02],
+  [25.42, -101.0],
+  [25.6, -100.93],
+  [25.72, -100.7],
+  [25.72, -100.42],
+  [25.95, -100.32],
+  [26.25, -100.22],
+  [26.55, -100.12],
+  [26.85, -99.98],
+  [27.15, -99.78],
+  [27.38, -99.6],
+  [27.4762, -99.5164],
+  [27.5036, -99.5075],
+];
+
+export const shipmentDetails = {
+  id: "MX-001",
+  product: "Automotive brake-hose fittings",
+  quantity: 25_000,
+  merchandiseValueUsd: 175_000,
+  supplier: "Flexitech Automotive Mexico",
+  supplierLocation: "San Luis Potosí, Mexico",
+  backupSupplier: "Okawa Mexicana",
+  backupSupplierLocation: "Irapuato, Guanajuato, Mexico",
+  destination: "Laredo, Texas, United States",
+  transportation: "Direct truck",
+  transitWindow: "3–5 days",
+  statusLabel: "In Transit",
+  statusDetail: "Approaching Nuevo Laredo",
+  estimatedArrival: "Day 4 of transit",
+  estimatedArrivalNote: "3–5 day planning window (simulated)",
+  routeLabel: "San Luis Potosí → Nuevo Laredo → Laredo, Texas",
+} as const;
+
+export const simulatedShipmentStatus = {
+  label: `${shipmentDetails.statusLabel} – ${shipmentDetails.statusDetail}`,
+  detail:
+    "Prototype status only. No GPS, carrier feed, customs event, or real-time shipment tracking is connected.",
+} as const;
+
+export const truckProgressPercent = 86;
+
+function distanceKm(a: RouteCoordinate, b: RouteCoordinate) {
+  const earthRadiusKm = 6371;
+  const lat1 = (a[0] * Math.PI) / 180;
+  const lat2 = (b[0] * Math.PI) / 180;
+  const deltaLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const deltaLng = ((b[1] - a[1]) * Math.PI) / 180;
+  const haversine =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
+
+  return 2 * earthRadiusKm * Math.asin(Math.sqrt(haversine));
+}
+
+/** Returns a point at the given fraction of the planned route's length. */
+export function pointAlongRoute(
+  route: RouteCoordinate[],
+  fraction: number,
+): RouteCoordinate {
+  if (route.length === 0) {
+    return [0, 0];
+  }
+
+  const clamped = Math.min(1, Math.max(0, fraction));
+  const segments = route.slice(1).map((point, index) => {
+    const previous = route[index];
+    return {
+      from: previous,
+      to: point,
+      length: distanceKm(previous, point),
+    };
+  });
+  const totalLength = segments.reduce(
+    (total, segment) => total + segment.length,
+    0,
+  );
+  const targetLength = totalLength * clamped;
+  let travelled = 0;
+
+  for (const segment of segments) {
+    if (travelled + segment.length >= targetLength) {
+      const segmentFraction =
+        segment.length === 0
+          ? 0
+          : (targetLength - travelled) / segment.length;
+
+      return [
+        segment.from[0] + (segment.to[0] - segment.from[0]) * segmentFraction,
+        segment.from[1] + (segment.to[1] - segment.from[1]) * segmentFraction,
+      ];
+    }
+
+    travelled += segment.length;
+  }
+
+  return route[route.length - 1];
+}
+
+/** Simulated current truck position, placed before the Nuevo Laredo crossing. */
+export const truckPosition = pointAlongRoute(
+  shipmentRoute,
+  truckProgressPercent / 100,
 );
 
-export interface Milestone {
+export type MilestoneState = "complete" | "current" | "pending";
+
+export interface ShipmentMilestone {
   id: string;
   title: string;
   location: string;
-  state: "Planned" | "Pending";
+  state: MilestoneState;
   detail: string;
 }
 
-export const shipmentMilestones: Milestone[] = [
+export const shipmentMilestones: ShipmentMilestone[] = [
   {
-    id: "order-release",
-    title: "Order release",
-    location: shipmentDetails.origin,
-    state: "Planned",
-    detail: "Simulated planning milestone. No release date was supplied.",
+    id: "shipment-created",
+    title: "Shipment created",
+    location: "Control tower record",
+    state: "complete",
+    detail: "Mock shipment record MX-001 created for this prototype.",
   },
   {
     id: "supplier-pickup",
     title: "Supplier pickup",
-    location: "Flexitech Automotive Mexico facility",
-    state: "Planned",
-    detail: "Direct truck pickup is assumed; carrier identity is not provided.",
+    location: "Flexitech Automotive Mexico, San Luis Potosí",
+    state: "complete",
+    detail: "Simulated pickup completed at the primary supplier facility.",
   },
   {
-    id: "line-haul",
-    title: "Highway 57 line-haul",
+    id: "in-transit-mexico",
+    title: "In transit through Mexico",
     location: "Mexican Highway 57 corridor",
-    state: "Pending",
-    detail: "Planned domestic leg. No GPS or road-status feed is represented.",
+    state: "current",
+    detail:
+      "Simulated truck position is approaching Nuevo Laredo. No live location is used.",
   },
   {
-    id: "border-handoff",
-    title: "Nuevo Laredo border handoff",
-    location: "Nuevo Laredo, Mexico",
-    state: "Pending",
-    detail: "Crossing point only. No dwell time or clearance result is supplied.",
+    id: "nuevo-laredo-crossing",
+    title: "Nuevo Laredo border crossing",
+    location: "Nuevo Laredo, Tamaulipas, Mexico",
+    state: "pending",
+    detail:
+      "Named crossing point. Awaiting a simulated border-crossing milestone.",
   },
   {
-    id: "us-delivery",
-    title: "U.S. delivery",
-    location: shipmentDetails.destination,
-    state: "Pending",
-    detail: "DAP Laredo delivery point. Receipt confirmation is not provided.",
+    id: "customs-clearance",
+    title: "Customs clearance",
+    location: "Laredo port of entry",
+    state: "pending",
+    detail:
+      "Simulated customs step. No broker activity or clearance event is connected.",
+  },
+  {
+    id: "delivered-laredo",
+    title: "Delivered in Laredo, Texas",
+    location: "Laredo, Texas, United States",
+    state: "pending",
+    detail:
+      "Simulated final delivery milestone. No proof of delivery is represented.",
   },
 ];
 

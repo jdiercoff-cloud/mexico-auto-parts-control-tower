@@ -32,3 +32,305 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* --------------------------------------------------------------------------
+   Simulated shipment route map (Leaflet)
+   -------------------------------------------------------------------------- */
+
+.shipment-map {
+  background: #eef2f6;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.shipment-map:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.shipment-map .leaflet-tile-pane {
+  filter: saturate(0.72) brightness(1.03) contrast(0.96);
+}
+
+.shipment-map .leaflet-control-attribution {
+  border-top-left-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 2px 6px;
+  font-size: 9px;
+  color: #64748b;
+  backdrop-filter: blur(4px);
+}
+
+.shipment-map .leaflet-control-attribution a {
+  color: #475569;
+}
+
+.shipment-location-marker,
+.shipment-truck-marker {
+  background: transparent;
+  border: 0;
+}
+
+.route-marker {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid #ffffff;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow:
+    0 8px 18px rgba(15, 23, 42, 0.28),
+    0 1px 3px rgba(15, 23, 42, 0.18);
+  transition: transform 150ms ease;
+}
+
+.route-marker:hover {
+  transform: scale(1.08);
+}
+
+.route-marker--supplier {
+  background: #8c1023;
+}
+
+.route-marker--border {
+  background: #d97706;
+}
+
+.route-marker--delivery {
+  background: #059669;
+}
+
+.route-tooltip,
+.truck-tooltip {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.97);
+  padding: 3px 7px;
+  color: #334155;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+}
+
+.route-tooltip::before,
+.truck-tooltip::before {
+  display: none;
+}
+
+.truck-tooltip {
+  color: #1d4ed8;
+}
+
+.shipment-truck-marker {
+  position: relative;
+}
+
+.truck-marker__pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(37, 99, 235, 0.2);
+  animation: shipment-truck-pulse 2.4s ease-out infinite;
+}
+
+.truck-marker__body {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #ffffff;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow:
+    0 10px 22px rgba(30, 64, 175, 0.35),
+    0 2px 5px rgba(15, 23, 42, 0.2);
+  transform: translate(-50%, -50%);
+}
+
+.truck-marker__body svg {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes shipment-truck-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.65);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+/* Leaflet popups */
+
+.shipment-map .leaflet-popup-content-wrapper {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 20px 45px -20px rgba(15, 23, 42, 0.55);
+}
+
+.shipment-map .leaflet-popup-content {
+  margin: 0;
+  padding: 14px;
+}
+
+.shipment-map .leaflet-popup-tip {
+  box-shadow: none;
+}
+
+.shipment-map .leaflet-popup-close-button {
+  top: 6px;
+  right: 6px;
+  color: #94a3b8;
+  font-size: 18px;
+}
+
+.shipment-map .leaflet-popup-close-button:hover {
+  color: #334155;
+}
+
+.shipment-popup__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.shipment-popup__code {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.shipment-popup__code--supplier {
+  background: #8c1023;
+}
+
+.shipment-popup__code--border {
+  background: #d97706;
+}
+
+.shipment-popup__code--delivery {
+  background: #059669;
+}
+
+.shipment-popup__code--truck {
+  width: auto;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #2563eb;
+  font-size: 8px;
+}
+
+.shipment-popup__title {
+  margin: 5px 0 0;
+  color: #020617;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.shipment-popup__region {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.shipment-popup__body {
+  margin: 8px 0 0;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.shipment-popup__note {
+  margin: 10px 0 0;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 7px;
+  color: #94a3b8;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.shipment-popup__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.shipment-popup__grid dt {
+  color: #94a3b8;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.shipment-popup__grid dd {
+  margin: 1px 0 0;
+  color: #1e293b;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.shipment-popup__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  color: #475569;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.shipment-popup__progress-track {
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #dbeafe;
+}
+
+.shipment-popup__progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2563eb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .truck-marker__pulse {
+    animation: none;
+  }
+}
