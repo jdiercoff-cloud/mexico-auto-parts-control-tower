@@ -5,6 +5,7 @@ export default function Page() {
     <PlaceholderPage
       title="Tariff & Compliance"
       description="Monitor tariff classifications, customs documentation, and trade requirements."
+      path="/compliance"
       plannedFeatures={[
         "HTS code library",
         "Document completion status",

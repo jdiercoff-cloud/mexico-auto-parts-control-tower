@@ -5,6 +5,7 @@ export default function Page() {
     <PlaceholderPage
       title="Shipment Visibility"
       description="Track automotive parts from Mexican facilities through customs and U.S. delivery."
+      path="/shipments"
       plannedFeatures={[
         "Milestone timeline by shipment",
         "Border crossing dwell time",

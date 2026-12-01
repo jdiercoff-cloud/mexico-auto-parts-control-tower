@@ -5,6 +5,7 @@ export default function Page() {
     <PlaceholderPage
       title="Landed Cost Analysis"
       description="Understand the total cost of delivering parts from Mexico into the United States."
+      path="/landed-cost"
       plannedFeatures={[
         "Freight and duty breakdown",
         "Currency and fuel sensitivity",

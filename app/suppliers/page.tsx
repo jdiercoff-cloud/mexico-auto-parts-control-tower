@@ -5,6 +5,7 @@ export default function Page() {
     <PlaceholderPage
       title="Supplier Management"
       description="Manage supplier profiles, performance, and risk across Mexico."
+      path="/suppliers"
       plannedFeatures={[
         "Supplier scorecards",
         "Facility and part catalog",
