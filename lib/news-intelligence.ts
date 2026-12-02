@@ -48,6 +48,8 @@ export const NEWS_CATEGORIES: Exclude<NewsCategory, "All">[] = [
   "Severe Weather & Natural Disasters",
 ];
 
+// Legacy per-category queries kept for reference/UI taxonomy; live retrieval uses
+// fewer combined queries in lib/news-feed.ts to respect GDELT rate limits.
 export const GDELT_QUERIES: Record<Exclude<NewsCategory, "All">, string> = {
   "Transportation & Highway Security":
     '(Mexico "Highway 57" OR "cargo theft" OR "truck hijacking" OR "freight security" automotive)',
@@ -65,7 +67,6 @@ export const GDELT_QUERIES: Record<Exclude<NewsCategory, "All">, string> = {
     '(Mexico severe weather hurricane flood earthquake supply chain logistics disruption)',
 };
 
-// Keywords for classifying an article into a category when returned from broad search
 const CATEGORY_KEYWORDS: Array<{ category: Exclude<NewsCategory, "All">; keywords: RegExp }> = [
   { category: "Severe Weather & Natural Disasters", keywords: /hurricane|flood|earthquake|storm|wildfire|disaster|drought/i },
   { category: "Labor & Political Developments", keywords: /strike|labor|labour|union|protest|election|politic|policy|government/i },

@@ -43,7 +43,7 @@ export default async function LatestNewsIntelligence() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <span>
             Last updated: {formatDateTime(feed.retrievedAt)}
-            {feed.stale ? " (stale cache indicator)" : ""}
+            {feed.stale ? " (cached/cooldown)" : ""}
           </span>
           <Link
             href="/news-intelligence"
@@ -56,8 +56,8 @@ export default async function LatestNewsIntelligence() {
     >
       {feed.error && topFive.length === 0 ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs leading-5 text-rose-900">
-          <p className="font-semibold">News service unavailable</p>
-          <p className="mt-1">{feed.error}</p>
+          <p className="font-semibold">News retrieval issue</p>
+          <p className="mt-1 break-words">{feed.error}</p>
         </div>
       ) : topFive.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
@@ -66,7 +66,7 @@ export default async function LatestNewsIntelligence() {
       ) : (
         <div className="space-y-3">
           {feed.error ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900 break-words">
               {feed.error}
             </div>
           ) : null}

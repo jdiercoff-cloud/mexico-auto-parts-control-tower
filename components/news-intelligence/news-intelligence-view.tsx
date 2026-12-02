@@ -13,6 +13,19 @@ import {
   type NewsFeedResult,
 } from "@/lib/news-intelligence";
 
+interface Diagnostic {
+  query: string;
+  ok: boolean;
+  status?: number;
+  articleCount?: number;
+  error?: string;
+  durationMs: number;
+}
+
+interface FeedWithDiagnostics extends NewsFeedResult {
+  diagnostics?: Diagnostic[];
+}
+
 const impactStyles: Record<ImpactLevel, string> = {
   High: "bg-rose-50 text-rose-700 ring-rose-200",
   Medium: "bg-amber-50 text-amber-700 ring-amber-200",
@@ -96,9 +109,9 @@ function ArticleCard({ article }: { article: NewsArticle }) {
 export default function NewsIntelligenceView({
   initialFeed,
 }: {
-  initialFeed: NewsFeedResult;
+  initialFeed: FeedWithDiagnostics;
 }) {
-  const [feed, setFeed] = useState<NewsFeedResult>(initialFeed);
+  const [feed, setFeed] = useState<FeedWithDiagnostics>(initialFeed);
   const [selectedCategory, setSelectedCategory] = useState<NewsCategory>("All");
   const [isPending, startTransition] = useTransition();
 
@@ -107,17 +120,17 @@ export default function NewsIntelligenceView({
     return feed.articles.filter((a) => a.category === selectedCategory);
   }, [feed.articles, selectedCategory]);
 
-  // Top 5 are surfaced on the Executive Overview; this page shows the full filtered feed.
-
   async function refresh() {
     startTransition(async () => {
       try {
         const res = await fetch("/api/news", { cache: "no-store" });
-        if (!res.ok) throw new Error(`Refresh failed (${res.status})`);
-        const data = (await res.json()) as NewsFeedResult;
+        const data = (await res.json()) as FeedWithDiagnostics;
+        if (!res.ok) {
+          throw new Error(data.error || `Refresh failed (${res.status})`);
+        }
         setFeed((prev) => {
           if (data.error && prev.articles.length > 0) {
-            return { ...prev, error: data.error, stale: true };
+            return { ...prev, error: data.error, diagnostics: data.diagnostics, stale: true, retrievedAt: data.retrievedAt };
           }
           return data;
         });
@@ -126,8 +139,8 @@ export default function NewsIntelligenceView({
           ...prev,
           error:
             err instanceof Error
-              ? `${err.message}. Showing last successful update.`
-              : "News service unavailable. Showing last successful update.",
+              ? `${err.message}${prev.articles.length > 0 ? " Showing last successful update." : ""}`
+              : `News service unavailable.${prev.articles.length > 0 ? " Showing last successful update." : ""}`,
           stale: prev.articles.length > 0,
         }));
       }
@@ -142,7 +155,7 @@ export default function NewsIntelligenceView({
         title="News & Intelligence"
         description="Live external news retrieved from the GDELT 2.0 DOC API, filtered for Mexico–US automotive supply chain relevance. Impact labels are AI-generated assessments, not confirmed disruptions."
         badgeLabel="Live external news"
-        note={`Last updated: ${formatDateTime(feed.retrievedAt)}${feed.stale ? " (showing last successful update)" : ""}`}
+        note={`Last updated: ${formatDateTime(feed.retrievedAt)}${feed.stale ? " (showing last successful/cooldown result)" : ""}`}
       />
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
@@ -163,8 +176,21 @@ export default function NewsIntelligenceView({
           role="alert"
           className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
         >
-          <p className="font-semibold">News service issue</p>
-          <p className="mt-1 text-xs leading-5">{feed.error}</p>
+          <p className="font-semibold">News retrieval issue</p>
+          <p className="mt-1 text-xs leading-5 break-words">{feed.error}</p>
+          {feed.diagnostics?.length ? (
+            <details className="mt-3 rounded-lg border border-rose-200 bg-white/70 p-3 text-[11px] text-rose-900">
+              <summary className="cursor-pointer font-semibold">Diagnostic details</summary>
+              <ul className="mt-2 space-y-1">
+                {feed.diagnostics.map((d) => (
+                  <li key={d.query}>
+                    <span className="font-medium">{d.query}:</span>{" "}
+                    {d.ok ? `ok (HTTP ${d.status ?? "?"}, ${d.articleCount ?? 0} articles, ${d.durationMs}ms)` : d.error ?? "failed"}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </div>
       ) : null}
 
@@ -204,7 +230,7 @@ export default function NewsIntelligenceView({
       <ChartCard
         title="Live news feed"
         description="Real articles from GDELT. Publication time is from the source; retrieval time is shown above."
-        footer="GDELT provides publicly available news metadata. Summaries may be excerpted from source metadata; open the original article for full reporting."
+        footer="GDELT provides publicly available news metadata. Summaries may be excerpted from source metadata; open the original article for full reporting. Manual refresh is rate-limited to avoid GDELT 429 errors."
       >
         {filteredArticles.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-sm text-slate-600">
