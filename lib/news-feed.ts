@@ -35,34 +35,23 @@ interface GdeltQueryDiagnostic {
 
 export interface NewsFeedResultWithDiagnostics extends NewsFeedResult {
   diagnostics?: GdeltQueryDiagnostic[];
+  retryAfterAt?: string;
+  provider?: "GDELT DOC 2.0";
 }
 
 const GDELT_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc";
-const MAX_RECORDS_PER_QUERY = 25;
-const MAX_TOTAL_ARTICLES = 30;
+const MAX_RECORDS = 30;
 const REQUEST_TIMEOUT_MS = 12000;
-const INTER_QUERY_DELAY_MS = 5500; // GDELT asks for <= 1 request / 5 seconds
+export const REFRESH_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes - protects GDELT and Vercel serverless instances via cookie
+export const RETRY_AFTER_429_MS = 15 * 60 * 1000; // when GDELT rate-limits, wait longer
 
-const GDELT_QUERIES: Array<{ label: string; query: string }> = [
-  {
-    label: "Mexico automotive supply chain core",
-    query:
-      '(Mexico OR "Nuevo Laredo" OR "Laredo Texas" OR "San Luis Potosi" OR Irapuato) (automotive OR "auto parts" OR "auto supplier" OR "supply chain" OR USMCA OR tariff OR customs OR "Highway 57" OR "cargo theft" OR factory OR manufacturing) sourcelang:english',
-  },
-  {
-    label: "Mexico logistics disruption",
-    query:
-      '(Mexico OR "Nuevo Laredo" OR "Laredo Texas") (automotive OR "auto parts") (strike OR shutdown OR disruption OR flood OR hurricane OR earthquake OR blockade OR "border delay") sourcelang:english',
-  },
-];
+// ONE combined query to reduce GDELT request count/rate-limit risk.
+const GDELT_QUERY =
+  '(Mexico OR "Nuevo Laredo" OR "Laredo Texas" OR "San Luis Potosi" OR Irapuato) ' +
+  '(automotive OR "auto parts" OR "vehicle manufacturing" OR USMCA OR tariff OR customs OR "Highway 57" OR "cargo theft" OR "factory shutdown" OR strike OR flood OR hurricane OR earthquake) ' +
+  "sourcelang:english";
 
-let lastFreshFetchAt = 0;
-let lastFreshFetchResult: NewsFeedResultWithDiagnostics | null = null;
-const MIN_FRESH_FETCH_INTERVAL_MS = 60_000;
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+let lastGoodResult: NewsFeedResultWithDiagnostics | null = null;
 
 function parseGdeltDate(seendate?: string): string {
   if (!seendate) return new Date().toISOString();
@@ -113,126 +102,108 @@ function toArticle(raw: GdeltArticle): NewsArticle | null {
   };
 }
 
-function formatGdeltError(status: number, body: string): string {
+function formatProviderError(status: number, body: string): string {
   const detail = cleanText(body, 180);
   if (status === 429) {
-    return `GDELT rate limited the request (HTTP 429). ${detail || "Requests must be spaced out."}`;
+    return `GDELT DOC 2.0 returned HTTP 429 (rate limited). ${detail || "The provider asked for fewer requests."}`;
   }
-  return `GDELT request failed (HTTP ${status}). ${detail}`.trim();
+  return `GDELT DOC 2.0 returned HTTP ${status}. ${detail}`.trim();
 }
 
-async function fetchGdeltQuery(query: string): Promise<{ articles: GdeltArticle[]; status: number }> {
+export async function fetchFreshNews(): Promise<NewsFeedResultWithDiagnostics> {
+  const retrievedAt = new Date().toISOString();
+  const started = Date.now();
   const params = new URLSearchParams({
-    query,
+    query: GDELT_QUERY,
     mode: "ArtList",
     format: "json",
-    maxrecords: String(MAX_RECORDS_PER_QUERY),
+    maxrecords: String(MAX_RECORDS),
     timespan: "7d",
     sort: "HybridRel",
   });
 
-  const response = await fetch(`${GDELT_ENDPOINT}?${params.toString()}`, {
-    headers: {
-      Accept: "application/json,text/plain,*/*",
-      "User-Agent": "mexico-auto-parts-control-tower/1.0 (news-intelligence)",
-    },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    cache: "no-store",
-  });
-
-  const bodyText = await response.text();
-  if (!response.ok) {
-    throw new Error(formatGdeltError(response.status, bodyText));
-  }
-
-  let data: GdeltResponse;
   try {
-    data = JSON.parse(bodyText) as GdeltResponse;
-  } catch {
-    throw new Error(`GDELT returned invalid JSON (HTTP ${response.status}). ${cleanText(bodyText, 160)}`);
-  }
+    const response = await fetch(`${GDELT_ENDPOINT}?${params.toString()}`, {
+      headers: {
+        Accept: "application/json,text/plain,*/*",
+        "User-Agent": "mexico-auto-parts-control-tower/1.0 (news-intelligence)",
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      cache: "no-store",
+    });
 
-  return { articles: Array.isArray(data.articles) ? data.articles : [], status: response.status };
-}
-
-export async function fetchFreshNews(options?: { force?: boolean }): Promise<NewsFeedResultWithDiagnostics> {
-  const now = Date.now();
-  if (!options?.force && lastFreshFetchResult && now - lastFreshFetchAt < MIN_FRESH_FETCH_INTERVAL_MS) {
-    return {
-      ...lastFreshFetchResult,
-      stale: true,
-      error:
-        lastFreshFetchResult.error ??
-        `Refresh cooldown active (${Math.ceil((MIN_FRESH_FETCH_INTERVAL_MS - (now - lastFreshFetchAt)) / 1000)}s). Showing last retrieved feed to avoid GDELT rate limits.`,
+    const bodyText = await response.text();
+    const diagnostic: GdeltQueryDiagnostic = {
+      query: "Combined Mexico automotive query",
+      ok: response.ok,
+      status: response.status,
+      durationMs: Date.now() - started,
     };
-  }
 
-  const retrievedAt = new Date().toISOString();
-  const diagnostics: GdeltQueryDiagnostic[] = [];
-  const seen = new Set<string>();
-  const articles: NewsArticle[] = [];
-  let anySuccess = false;
-
-  for (let i = 0; i < GDELT_QUERIES.length; i++) {
-    const { label, query } = GDELT_QUERIES[i];
-    const started = Date.now();
-    try {
-      const { articles: rawArticles, status } = await fetchGdeltQuery(query);
-      anySuccess = true;
-      diagnostics.push({ query: label, ok: true, status, articleCount: rawArticles.length, durationMs: Date.now() - started });
-      for (const raw of rawArticles) {
-        const article = toArticle(raw);
-        if (!article) continue;
-        if (seen.has(article.url)) continue;
-        seen.add(article.url);
-        articles.push(article);
-        if (articles.length >= MAX_TOTAL_ARTICLES) break;
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown GDELT error";
-      const statusMatch = message.match(/HTTP (\d{3})/);
-      diagnostics.push({
-        query: label,
-        ok: false,
-        status: statusMatch ? Number(statusMatch[1]) : undefined,
-        error: message,
-        durationMs: Date.now() - started,
-      });
+    if (!response.ok) {
+      const providerError = formatProviderError(response.status, bodyText);
+      const retryAfterAt = response.status === 429 ? new Date(Date.now() + RETRY_AFTER_429_MS).toISOString() : undefined;
+      return {
+        articles: lastGoodResult?.articles ?? [],
+        retrievedAt: lastGoodResult?.retrievedAt ?? retrievedAt,
+        error: `${providerError} No fabricated headlines are shown.${lastGoodResult?.articles.length ? " Showing previously retrieved articles." : ""}`,
+        stale: Boolean(lastGoodResult?.articles.length),
+        diagnostics: [{ ...diagnostic, ok: false, error: providerError }],
+        retryAfterAt,
+        provider: "GDELT DOC 2.0",
+      };
     }
 
-    if (articles.length >= MAX_TOTAL_ARTICLES) break;
-    if (i < GDELT_QUERIES.length - 1) await sleep(INTER_QUERY_DELAY_MS);
-  }
+    let data: GdeltResponse;
+    try {
+      data = JSON.parse(bodyText) as GdeltResponse;
+    } catch {
+      const providerError = `GDELT DOC 2.0 returned invalid JSON (HTTP ${response.status}). ${cleanText(bodyText, 160)}`;
+      return {
+        articles: lastGoodResult?.articles ?? [],
+        retrievedAt: lastGoodResult?.retrievedAt ?? retrievedAt,
+        error: `${providerError} No fabricated headlines are shown.${lastGoodResult?.articles.length ? " Showing previously retrieved articles." : ""}`,
+        stale: Boolean(lastGoodResult?.articles.length),
+        diagnostics: [{ ...diagnostic, ok: false, error: providerError }],
+        provider: "GDELT DOC 2.0",
+      };
+    }
 
-  articles.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    const seen = new Set<string>();
+    const articles: NewsArticle[] = [];
+    for (const raw of Array.isArray(data.articles) ? data.articles : []) {
+      const article = toArticle(raw);
+      if (!article || seen.has(article.url)) continue;
+      seen.add(article.url);
+      articles.push(article);
+    }
+    articles.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
-  let result: NewsFeedResultWithDiagnostics;
-  if (!anySuccess) {
-    const errors = diagnostics.map((d) => d.error).filter(Boolean).join(" | ");
-    result = {
-      articles: [],
-      retrievedAt,
-      error: `Live news retrieval failed. ${errors || "No successful GDELT response."} No fabricated headlines are shown.`,
-      diagnostics,
-    };
-  } else {
-    const failed = diagnostics.filter((d) => !d.ok).map((d) => d.error).filter(Boolean);
-    result = {
+    const result: NewsFeedResultWithDiagnostics = {
       articles,
       retrievedAt,
-      diagnostics,
-      ...(failed.length > 0 ? { error: `Partial news retrieval: ${failed.join(" | ")}` } : {}),
+      diagnostics: [{ ...diagnostic, ok: true, articleCount: articles.length }],
+      provider: "GDELT DOC 2.0",
+    };
+    if (articles.length > 0) lastGoodResult = result;
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    const providerError = `GDELT DOC 2.0 request error: ${cleanText(message, 160)}`;
+    return {
+      articles: lastGoodResult?.articles ?? [],
+      retrievedAt: lastGoodResult?.retrievedAt ?? retrievedAt,
+      error: `${providerError} No fabricated headlines are shown.${lastGoodResult?.articles.length ? " Showing previously retrieved articles." : ""}`,
+      stale: Boolean(lastGoodResult?.articles.length),
+      diagnostics: [{ query: "Combined Mexico automotive query", ok: false, error: providerError, durationMs: Date.now() - started }],
+      provider: "GDELT DOC 2.0",
     };
   }
-
-  lastFreshFetchAt = Date.now();
-  lastFreshFetchResult = result;
-  return result;
 }
 
 export async function getLiveNewsFeed(): Promise<NewsFeedResultWithDiagnostics> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 600, revalidate: 1800, expire: 7200 }); // 10m stale, 30m revalidate, 2h expire - fewer automatic requests
   cacheTag("news-feed");
-  return fetchFreshNews({ force: true });
+  return fetchFreshNews();
 }
