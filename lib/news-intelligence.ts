@@ -1,9 +1,8 @@
 ﻿/**
- * News & Intelligence types and classification logic.
+ * Static news data pipeline for Mexico auto parts & tariffs.
  *
- * Articles come from the GDELT 2.0 DOC API (external, real-time source).
- * Impact assessments are AI-generated heuristics and must be labeled as such.
- * Never invent headlines, dates, or claim disruptions without article evidence.
+ * Reads/writes public/data/news.json. Used by build-time/static import on the frontend.
+ * Impact/category fields are heuristic AI-style assessments and must be labeled as such.
  */
 
 export type NewsCategory =
@@ -19,23 +18,25 @@ export type NewsCategory =
 export type ImpactLevel = "High" | "Medium" | "Low";
 
 export interface NewsArticle {
-  id: string;
   title: string;
-  url: string;
+  link: string;
+  pubDate: string; // ISO-8601
   source: string;
-  publishedAt: string; // ISO string from GDELT
-  summary: string;
+  // Derived fields for existing dashboard UI
   category: Exclude<NewsCategory, "All">;
   impact: ImpactLevel;
   impactExplanation: string;
   relevance: string[];
 }
 
-export interface NewsFeedResult {
-  articles: NewsArticle[];
-  retrievedAt: string; // ISO
-  error?: string;
-  stale?: boolean;
+export interface NewsFeedFile {
+  lastUpdated: string; // ISO-8601
+  articles: Array<{
+    title: string;
+    link: string;
+    pubDate: string;
+    source: string;
+  }>;
 }
 
 export const NEWS_CATEGORIES: Exclude<NewsCategory, "All">[] = [
@@ -48,25 +49,6 @@ export const NEWS_CATEGORIES: Exclude<NewsCategory, "All">[] = [
   "Severe Weather & Natural Disasters",
 ];
 
-// Legacy per-category queries kept for reference/UI taxonomy; live retrieval uses
-// fewer combined queries in lib/news-feed.ts to respect GDELT rate limits.
-export const GDELT_QUERIES: Record<Exclude<NewsCategory, "All">, string> = {
-  "Transportation & Highway Security":
-    '(Mexico "Highway 57" OR "cargo theft" OR "truck hijacking" OR "freight security" automotive)',
-  "Border Crossing":
-    '("Nuevo Laredo" OR "Laredo Texas" border crossing trade trucks automotive)',
-  "USMCA, Tariffs & Customs":
-    '(USMCA OR tariff OR customs automotive Mexico United States parts)',
-  "Automotive Manufacturing":
-    '("Mexican automotive manufacturing" OR "auto parts factory Mexico" OR "automotive plant Mexico")',
-  "Supplier & Factory Disruptions":
-    '(Mexico automotive supplier factory shutdown disruption production halt)',
-  "Labor & Political Developments":
-    '(Mexico automotive labor strike union political policy manufacturing)',
-  "Severe Weather & Natural Disasters":
-    '(Mexico severe weather hurricane flood earthquake supply chain logistics disruption)',
-};
-
 const CATEGORY_KEYWORDS: Array<{ category: Exclude<NewsCategory, "All">; keywords: RegExp }> = [
   { category: "Severe Weather & Natural Disasters", keywords: /hurricane|flood|earthquake|storm|wildfire|disaster|drought/i },
   { category: "Labor & Political Developments", keywords: /strike|labor|labour|union|protest|election|politic|policy|government/i },
@@ -77,10 +59,9 @@ const CATEGORY_KEYWORDS: Array<{ category: Exclude<NewsCategory, "All">; keyword
   { category: "Automotive Manufacturing", keywords: /automotive|auto parts|manufacturing|plant|factory|assembly|supplier|production/i },
 ];
 
-export function classifyCategory(title: string, snippet: string): Exclude<NewsCategory, "All"> {
-  const text = `${title} ${snippet}`;
+export function classifyCategory(title: string): Exclude<NewsCategory, "All"> {
   for (const { category, keywords } of CATEGORY_KEYWORDS) {
-    if (keywords.test(text)) return category;
+    if (keywords.test(title)) return category;
   }
   return "Automotive Manufacturing";
 }
@@ -89,8 +70,8 @@ function includesAny(text: string, terms: string[]): boolean {
   return terms.some((t) => text.includes(t));
 }
 
-export function assessImpact(title: string, snippet: string): { impact: ImpactLevel; explanation: string; relevance: string[] } {
-  const text = `${title} ${snippet}`.toLowerCase();
+export function assessImpact(title: string): { impact: ImpactLevel; explanation: string; relevance: string[] } {
+  const text = title.toLowerCase();
   const relevance: string[] = [];
   const reasons: string[] = [];
 
@@ -99,28 +80,13 @@ export function assessImpact(title: string, snippet: string): { impact: ImpactLe
   const flexitech = includesAny(text, ["flexitech", "san luis potos"]);
   const okawa = includesAny(text, ["okawa", "irapuato", "guanajuato"]);
   const disruption = includesAny(text, ["shutdown", "closure", "halt", "strike", "theft", "hijack", "disaster", "flood", "earthquake", "tariff increase", "blockade", "delay"]);
-  const sector = includesAny(text, ["automotive", "auto parts", "manufacturing", "supply chain", "usmca", "customs"]);
+  const sector = includesAny(text, ["automotive", "auto parts", "manufacturing", "supply chain", "usmca", "customs", "tariff"]);
 
-  if (highway57) {
-    relevance.push("Highway 57 transportation route");
-    reasons.push("Mentions Highway 57 / SLP corridor used by the primary route.");
-  }
-  if (nuevoLaredo) {
-    relevance.push("Nuevo Laredo / Laredo border operations");
-    reasons.push("Mentions the Nuevo Laredo–Laredo border crossing used for planned delivery.");
-  }
-  if (flexitech) {
-    relevance.push("Flexitech Automotive Mexico (San Luis Potosí)");
-    reasons.push("Directly references Flexitech or San Luis Potosí, the primary supplier location.");
-  }
-  if (okawa) {
-    relevance.push("Okawa Mexicana (Irapuato)");
-    reasons.push("Directly references Okawa or Irapuato, the backup supplier location.");
-  }
-  if (relevance.length === 0 && sector) {
-    relevance.push("General Mexico–US automotive supply chain");
-    reasons.push("Relevant to the broader Mexico–US automotive parts supply chain context.");
-  }
+  if (highway57) { relevance.push("Highway 57 transportation route"); reasons.push("Mentions Highway 57 / SLP corridor used by the primary route."); }
+  if (nuevoLaredo) { relevance.push("Nuevo Laredo / Laredo border operations"); reasons.push("Mentions the Nuevo Laredo–Laredo border crossing used for planned delivery."); }
+  if (flexitech) { relevance.push("Flexitech Automotive Mexico (San Luis Potosí)"); reasons.push("Directly references Flexitech or San Luis Potosí, the primary supplier location."); }
+  if (okawa) { relevance.push("Okawa Mexicana (Irapuato)"); reasons.push("Directly references Okawa or Irapuato, the backup supplier location."); }
+  if (relevance.length === 0 && sector) { relevance.push("General Mexico–US automotive supply chain"); reasons.push("Relevant to the broader Mexico–US automotive parts supply chain context."); }
 
   let impact: ImpactLevel = "Low";
   if ((highway57 || nuevoLaredo || flexitech || okawa) && disruption) {
@@ -133,19 +99,21 @@ export function assessImpact(title: string, snippet: string): { impact: ImpactLe
     reasons.push("General sector news with no direct evidence of impact to the named suppliers, Highway 57, or Laredo crossing.");
   }
 
-  return {
-    impact,
-    explanation: reasons.join(" "),
-    relevance: relevance.length ? relevance : ["General monitoring"],
-  };
+  return { impact, explanation: reasons.join(" "), relevance: relevance.length ? relevance : ["General monitoring"] };
 }
 
-export function buildArticleId(url: string, title: string): string {
-  let hash = 0;
-  const input = `${url}|${title}`;
-  for (let i = 0; i < input.length; i++) {
-    hash = (hash << 5) - hash + input.charCodeAt(i);
-    hash |= 0;
-  }
-  return `news-${Math.abs(hash)}`;
+export function enrichArticles(feed: NewsFeedFile): NewsArticle[] {
+  return (feed.articles ?? []).map((a) => {
+    const { impact, explanation, relevance } = assessImpact(a.title || "");
+    return {
+      title: a.title || "Untitled article",
+      link: a.link || "#",
+      pubDate: a.pubDate || feed.lastUpdated,
+      source: a.source || "Unknown source",
+      category: classifyCategory(a.title || ""),
+      impact,
+      impactExplanation: explanation,
+      relevance,
+    };
+  });
 }

@@ -1,0 +1,39 @@
+﻿name: Update Mexico auto parts & tariffs news
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Fetch latest news
+        run: node scripts/fetch-news.mjs
+
+      - name: Commit and push if news changed
+        run: |
+          if git diff --quiet -- public/data/news.json; then
+            echo "No news changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/news.json
+          git commit -m "chore: update Mexico auto parts & tariffs news"
+          git push
