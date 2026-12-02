@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   productAssumption,
   shipmentAssumption,
@@ -7,6 +8,7 @@ import { formatNumber, formatUsd } from "@/lib/format";
 import ChartCard from "./chart-card";
 import CostInputsChart from "./cost-inputs-chart";
 import DecisionGates from "./decision-gates";
+import LatestNewsIntelligence from "./latest-news-intelligence";
 import MetricCard from "./metric-card";
 import RouteOverview from "./route-overview";
 import ScenarioBadge from "./scenario-badge";
@@ -52,6 +54,19 @@ export default function ExecutiveOverview() {
       </section>
 
       <ScenarioFacts />
+
+      <Suspense
+        fallback={
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Latest News & Intelligence
+            </p>
+            <p className="mt-2 text-sm text-slate-600">Loading live news feed…</p>
+          </section>
+        }
+      >
+        <LatestNewsIntelligence />
+      </Suspense>
 
       <section
         aria-label="Key performance indicators"

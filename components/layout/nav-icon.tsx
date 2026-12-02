@@ -45,6 +45,13 @@ const iconPaths: Record<NavIconName, ReactNode> = {
       <path d="M12 3c2.5 2.5 3.8 5.6 4 9-.2 3.4-1.5 6.5-4 9-2.5-2.5-3.8-5.6-4-9 .2-3.4 1.5-6.5 4-9z" />
     </>
   ),
+  news: (
+    <>
+      <path d="M4 5h12a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2V5z" />
+      <path d="M18 7h2v10a2 2 0 0 1-2 2H6" />
+      <path d="M7 9h8M7 12h8M7 15h5" />
+    </>
+  ),
 };
 
 export default function NavIcon({ name }: { name: NavIconName }) {

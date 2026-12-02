@@ -4,7 +4,8 @@ export type NavIconName =
   | "suppliers"
   | "compliance"
   | "cost"
-  | "risk";
+  | "risk"
+  | "news";
 
 export interface NavItem {
   href: string;
@@ -19,6 +20,7 @@ export const navItems: NavItem[] = [
   { href: "/compliance", label: "Tariff & Compliance", icon: "compliance" },
   { href: "/landed-cost", label: "Landed Cost Analysis", icon: "cost" },
   { href: "/country-risk", label: "Country Risk", icon: "risk" },
+  { href: "/news-intelligence", label: "News & Intelligence", icon: "news" },
 ];
 
 export function isNavItemActive(href: string, pathname: string) {
