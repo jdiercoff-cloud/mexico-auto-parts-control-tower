@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
+// STATIC_EXPORT=1 builds plain HTML/JS into ./out for static hosts
+// (Firebase Hosting, GitHub Pages, ...). Those features need a Next server,
+// so they are switched off in that mode. Normal (Vercel) builds are unchanged.
+const staticExport = process.env.STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(staticExport ? { output: "export", trailingSlash: true } : {}),
+  cacheComponents: !staticExport,
+  partialPrefetching: !staticExport,
   turbopack: {
     rules: {
       "*.css": {
