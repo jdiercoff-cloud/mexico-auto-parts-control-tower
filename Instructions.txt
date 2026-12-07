@@ -1,0 +1,113 @@
+MEXICO AUTO PARTS CONTROL TOWER - FIREBASE HOSTING INSTRUCTIONS
+================================================================
+
+Live site:  https://mx-auto-parts-tower.web.app
+Firebase:   project "mx-auto-parts-tower" (free Spark plan, no billing)
+Console:    https://console.firebase.google.com/project/mx-auto-parts-tower/overview
+
+
+1. WHY THE SITE WAS MOVED
+-------------------------
+The Vercel deployment could not be opened on the university wifi. Many campus
+and corporate networks block the whole *.vercel.app domain, because it is
+often abused for phishing pages; the site itself was not the problem.
+Firebase Hosting serves the site from *.web.app, which is free and was
+already reachable on campus for another project.
+
+Vercel still works as before. Nothing was removed; Firebase is an additional
+place to host the same site.
+
+
+2. WHAT WAS CHANGED
+-------------------
+a) next.config.ts
+   Added a "static export" mode that is switched on only when the
+   environment variable STATIC_EXPORT=1 is set:
+     - output: "export"  -> Next.js writes plain HTML/CSS/JS into ./out
+     - trailingSlash     -> each page becomes <page>/index.html
+     - cacheComponents and partialPrefetching are turned OFF in this mode,
+       because they need a running Next.js server, which a static host
+       does not have.
+   Without STATIC_EXPORT=1 (for example on Vercel, or with `npm run build`)
+   the config is exactly what it was before.
+
+b) lib/news-feed.ts
+   The news page used to read public/data/news.json from disk at request
+   time with "use cache". Static export does not allow "use cache", so the
+   file is now imported directly and bundled when the site is built:
+       import newsFile from "@/public/data/news.json";
+   The result is the same: on Vercel, every news update is a git commit
+   that triggers a rebuild anyway.
+
+c) New files
+   firebase.json       Hosting config: serve the ./out folder, clean URLs,
+                       long caching for /_next/static files, and no-cache
+                       for HTML pages so updates show up right away.
+   .firebaserc         Points the Firebase CLI at project mx-auto-parts-tower.
+   deploy-firebase.sh  One-command build + deploy (see section 4).
+   .gitignore          Now also ignores .firebase/ (the CLI's local cache).
+
+
+3. HOW IT WORKS NOW
+-------------------
+   source code  --(STATIC_EXPORT=1 next build)-->  ./out  (static files)
+                --(firebase deploy)----------->  Firebase Hosting CDN
+                                                 https://mx-auto-parts-tower.web.app
+
+All 7 pages (Overview, Shipments, Suppliers, News Intelligence, Compliance,
+Country Risk, Landed Cost) are pre-rendered to HTML at build time. Charts,
+the map, filters, etc. run in the browser the same as before. There is no
+server, so hosting costs nothing and nobody's computer has to stay on.
+
+The shipment map loads its map tiles from basemaps.cartocdn.com in the
+browser, as before.
+
+
+4. HOW TO UPDATE THE LIVE SITE
+------------------------------
+One-time setup on the computer you deploy from:
+   - Node.js installed
+   - npm install                      (inside this folder)
+   - npx firebase-tools login         (log in with the Google account that
+                                       owns the mx-auto-parts-tower project)
+
+Every time you want to publish changes:
+   ./deploy-firebase.sh
+
+That script:
+   1. deletes the old ./out folder
+   2. runs  STATIC_EXPORT=1 npx next build   (creates ./out)
+   3. runs  npx firebase-tools deploy --only hosting
+
+It takes about a minute. The new version is live as soon as it prints
+"Deploy complete!".
+
+To preview the static build locally without deploying:
+   STATIC_EXPORT=1 npx next build
+   npx firebase-tools serve --only hosting      (opens http://localhost:5000)
+
+For normal development nothing changed:
+   npm run dev                                  (http://localhost:3000)
+
+
+5. NEWS UPDATES - IMPORTANT
+---------------------------
+The GitHub Action (.github/workflows/update-news.yml) still refreshes
+public/data/news.json every 4 hours and commits it to the repo.
+
+On Vercel, that commit triggers a redeploy automatically.
+On Firebase, it does NOT: the Firebase site only shows the news from the
+last time ./deploy-firebase.sh was run. To refresh it:
+   git pull
+   ./deploy-firebase.sh
+
+If automatic Firebase updates are needed later, a GitHub Action can run the
+deploy after each news update. That needs a Firebase service-account key
+stored as a GitHub secret in the repo (the repo owner has to add it).
+
+
+6. GIVING SOMEONE ELSE DEPLOY ACCESS
+------------------------------------
+In the Firebase console -> Project settings -> Users and permissions ->
+Add member (their Google account email). They can then log in with
+`npx firebase-tools login` and run ./deploy-firebase.sh.

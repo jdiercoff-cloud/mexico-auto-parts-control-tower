@@ -4,9 +4,7 @@
  */
 import "server-only";
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { cacheLife, cacheTag } from "next/cache";
+import newsFile from "@/public/data/news.json";
 import { enrichArticles, type NewsArticle, type NewsFeedFile } from "@/lib/news-intelligence";
 
 export interface NewsFeedResult {
@@ -16,24 +14,17 @@ export interface NewsFeedResult {
   stale?: boolean;
 }
 
-async function readNewsFile(): Promise<NewsFeedFile | null> {
-  try {
-    const filePath = path.join(process.cwd(), "public", "data", "news.json");
-    const raw = await readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw) as NewsFeedFile;
-    if (!parsed || !Array.isArray(parsed.articles)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+// The snapshot is bundled at build time. Every news update is a git commit,
+// which triggers a rebuild, so this matches the old cached file read and also
+// works in static-export mode (STATIC_EXPORT=1) where "use cache" is unavailable.
+function readNewsFile(): NewsFeedFile | null {
+  const parsed = newsFile as NewsFeedFile;
+  if (!parsed || !Array.isArray(parsed.articles)) return null;
+  return parsed;
 }
 
 export async function getStaticNewsFeed(): Promise<NewsFeedResult> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("news");
-
-  const feed = await readNewsFile();
+  const feed = readNewsFile();
   if (!feed) {
     return {
       lastUpdated: new Date().toISOString(),
