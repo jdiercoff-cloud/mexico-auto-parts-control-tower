@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import ChartCard from "@/components/overview/chart-card";
@@ -11,6 +11,7 @@ import {
   riskMatrixAxes,
   type RiskLevel,
 } from "@/data/country-risk";
+import RiskIndicatorsSection from "@/components/country-risk/risk-indicators-section";
 
 const levelStyles: Record<RiskLevel, string> = {
   High: "bg-rose-50 text-rose-700 ring-rose-200",
@@ -135,7 +136,7 @@ export default function CountryRiskView() {
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${levelStyles[item.level]}`}
               title={item.description}
             >
-              {item.level} — illustrative
+              {item.level} â€” illustrative
             </span>
           ))}
         </div>
@@ -231,7 +232,7 @@ export default function CountryRiskView() {
                 <span
                   className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${levelStyles[risk.riskLevel]}`}
                 >
-                  {risk.riskLevel} · illustrative
+                  {risk.riskLevel} Â· illustrative
                 </span>
               </div>
 
@@ -256,9 +257,9 @@ export default function CountryRiskView() {
 
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 <span>Likelihood: {risk.likelihood}</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">Â·</span>
                 <span>Impact: {risk.impact}</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">Â·</span>
                 <StateBadge state="Illustrative" />
               </div>
             </article>
@@ -266,11 +267,17 @@ export default function CountryRiskView() {
         </div>
       </section>
 
+      <RiskIndicatorsSection />
+
       <footer className="border-t border-slate-200 pt-6 text-xs leading-5 text-slate-500">
-        Prototype only. All risk levels are illustrative project assessments for
-        planning discussion. They are not live intelligence, verified incident
-        data, probabilities, or external country-risk ratings.
+        Prototype only. The qualitative risk register above uses illustrative project assessments.
+        The Risk Indicators &amp; Early Warning section uses named sources and mixed data statuses
+        (live-source-referenced, project-derived, scenario assumption) as labeled per indicator.
+        Thresholds are project-defined operating thresholds for this academic scenario, not official
+        government or agency standards. No values are claimed as live unless explicitly labeled LIVE DATA.
       </footer>
     </div>
   );
 }
+
+

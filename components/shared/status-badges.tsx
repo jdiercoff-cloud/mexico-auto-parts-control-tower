@@ -1,4 +1,4 @@
-export type ScenarioState =
+﻿export type ScenarioState =
   | "Provided"
   | "Working assumption"
   | "Requires verification"
@@ -6,7 +6,8 @@ export type ScenarioState =
   | "Illustrative"
   | "Not live"
   | "Planned"
-  | "Pending";
+  | "Pending"
+  | "Mixed data";
 
 const stateStyles: Record<ScenarioState, string> = {
   Provided: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -17,6 +18,7 @@ const stateStyles: Record<ScenarioState, string> = {
   "Not live": "bg-slate-100 text-slate-700 ring-slate-200",
   Planned: "bg-sky-50 text-sky-700 ring-sky-200",
   Pending: "bg-slate-100 text-slate-700 ring-slate-200",
+  "Mixed data": "bg-indigo-50 text-indigo-700 ring-indigo-200",
 };
 
 export function StateBadge({ state }: { state: ScenarioState }) {
@@ -28,3 +30,4 @@ export function StateBadge({ state }: { state: ScenarioState }) {
     </span>
   );
 }
+

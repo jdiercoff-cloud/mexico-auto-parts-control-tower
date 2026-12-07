@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import {
   productAssumption,
   shipmentAssumption,
@@ -14,6 +14,7 @@ import RouteOverview from "./route-overview";
 import ScenarioBadge from "./scenario-badge";
 import ScenarioFacts from "./scenario-facts";
 import SupplierSourcing from "./supplier-sourcing";
+import { RiskIndicatorsExecutiveSummary } from "@/components/country-risk/risk-indicators-section";
 
 export default function ExecutiveOverview() {
   const primarySupplier = supplierAssumptions.find(
@@ -41,14 +42,14 @@ export default function ExecutiveOverview() {
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
             One planned shipment from {primarySupplier?.name} in San Luis
-            Potosí to Laredo, Texas. This view uses supplied planning
+            PotosÃ­ to Laredo, Texas. This view uses supplied planning
             assumptions and is not live shipment tracking.
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <ScenarioBadge label="Provided assumptions" />
           <p className="text-xs text-slate-500">
-            Primary: {primarySupplier?.name} · Backup: {backupSupplier?.name}
+            Primary: {primarySupplier?.name} Â· Backup: {backupSupplier?.name}
           </p>
         </div>
       </section>
@@ -61,7 +62,7 @@ export default function ExecutiveOverview() {
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Latest News & Intelligence
             </p>
-            <p className="mt-2 text-sm text-slate-600">Loading live news feed…</p>
+            <p className="mt-2 text-sm text-slate-600">Loading live news feedâ€¦</p>
           </section>
         }
       >
@@ -76,7 +77,7 @@ export default function ExecutiveOverview() {
           label="Merchandise value"
           value={formatUsd(productAssumption.merchandiseValueUsd)}
           description="Value of the planned 25,000-unit order"
-          detail={`${formatNumber(productAssumption.quantityUnits)} units × ${formatUsd(productAssumption.unitPriceUsd)}`}
+          detail={`${formatNumber(productAssumption.quantityUnits)} units Ã— ${formatUsd(productAssumption.unitPriceUsd)}`}
           tone="maroon"
         />
         <MetricCard
@@ -88,9 +89,9 @@ export default function ExecutiveOverview() {
         />
         <MetricCard
           label="Estimated transit"
-          value={`${shipmentAssumption.transitMinDays}–${shipmentAssumption.transitMaxDays} days`}
+          value={`${shipmentAssumption.transitMinDays}â€“${shipmentAssumption.transitMaxDays} days`}
           description="Supplied planning estimate"
-          detail="Direct truck · no live ETA"
+          detail="Direct truck Â· no live ETA"
           tone="amber"
         />
         <MetricCard
@@ -101,6 +102,8 @@ export default function ExecutiveOverview() {
           tone="emerald"
         />
       </section>
+
+      <RiskIndicatorsExecutiveSummary />
 
       <div className="grid gap-5 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-7">
@@ -134,3 +137,5 @@ export default function ExecutiveOverview() {
     </div>
   );
 }
+
+
