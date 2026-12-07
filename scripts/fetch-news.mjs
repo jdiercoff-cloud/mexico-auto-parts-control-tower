@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Fetches Mexico auto parts & tariffs news from Google News RSS.
  * Writes to public/data/news.json. Keeps existing file on failure/0 items.
  *

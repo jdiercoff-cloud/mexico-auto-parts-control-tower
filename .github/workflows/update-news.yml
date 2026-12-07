@@ -1,4 +1,4 @@
-﻿name: Update Mexico auto parts & tariffs news
+name: Update Mexico auto parts & tariffs news
 
 on:
   schedule:

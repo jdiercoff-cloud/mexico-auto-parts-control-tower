@@ -14,6 +14,7 @@ import RouteOverview from "./route-overview";
 import ScenarioBadge from "./scenario-badge";
 import ScenarioFacts from "./scenario-facts";
 import SupplierSourcing from "./supplier-sourcing";
+import { RiskIndicatorsExecutiveSummary } from "@/components/country-risk/risk-indicators-section";
 
 export default function ExecutiveOverview() {
   const primarySupplier = supplierAssumptions.find(
@@ -102,6 +103,8 @@ export default function ExecutiveOverview() {
         />
       </section>
 
+      <RiskIndicatorsExecutiveSummary />
+
       <div className="grid gap-5 xl:grid-cols-12">
         <div className="min-w-0 xl:col-span-7">
           <RouteOverview />
@@ -134,3 +137,5 @@ export default function ExecutiveOverview() {
     </div>
   );
 }
+
+

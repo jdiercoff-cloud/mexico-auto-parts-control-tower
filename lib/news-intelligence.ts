@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Static news data pipeline for Mexico auto parts & tariffs.
  *
  * Reads/writes public/data/news.json. Used by build-time/static import on the frontend.

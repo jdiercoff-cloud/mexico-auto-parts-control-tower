@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Reads static Google News RSS snapshot produced by scripts/fetch-news.mjs.
  * No live external fetch happens in the browser or on page load.
  */

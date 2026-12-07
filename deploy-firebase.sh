@@ -4,5 +4,5 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf out
-STATIC_EXPORT=1 npx next build
+node scripts/build-static.mjs
 npx --yes firebase-tools deploy --only hosting

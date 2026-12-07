@@ -11,6 +11,7 @@ import {
   riskMatrixAxes,
   type RiskLevel,
 } from "@/data/country-risk";
+import RiskIndicatorsSection from "@/components/country-risk/risk-indicators-section";
 
 const levelStyles: Record<RiskLevel, string> = {
   High: "bg-rose-50 text-rose-700 ring-rose-200",
@@ -266,11 +267,17 @@ export default function CountryRiskView() {
         </div>
       </section>
 
+      <RiskIndicatorsSection />
+
       <footer className="border-t border-slate-200 pt-6 text-xs leading-5 text-slate-500">
-        Prototype only. All risk levels are illustrative project assessments for
-        planning discussion. They are not live intelligence, verified incident
-        data, probabilities, or external country-risk ratings.
+        Prototype only. The qualitative risk register above uses illustrative project assessments.
+        The Risk Indicators &amp; Early Warning section uses named sources and mixed data statuses
+        (live-source-referenced, project-derived, scenario assumption) as labeled per indicator.
+        Thresholds are project-defined operating thresholds for this academic scenario, not official
+        government or agency standards. No values are claimed as live unless explicitly labeled LIVE DATA.
       </footer>
     </div>
   );
 }
+
+

@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:firebase": "node scripts/build-static.mjs",
+    "deploy:firebase": "npx --yes firebase-tools deploy --only hosting",
+    "deploy": "npm run build:firebase && npm run deploy:firebase"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
